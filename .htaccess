@@ -1,0 +1,13 @@
+# Ativa o motor de redirecionamento
+RewriteEngine On
+
+# 1. Redirecionamento 301 da página antiga de Preços e Horários direto para a seção de Horários
+RewriteRule ^precos-e-horarios/?$ https://aguavivarecife.com.br/#horarios [R=301,L,NE]
+
+# 2. Qualquer outra URL antiga que não exista mais (ex: links antigos do WordPress) vai para a Página Inicial
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule . https://aguavivarecife.com.br/ [R=301,L]
+
+# Fallback caso o módulo de Rewrite não esteja ativo
+ErrorDocument 404 https://aguavivarecife.com.br/
