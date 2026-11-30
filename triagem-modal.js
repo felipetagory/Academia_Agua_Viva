@@ -222,7 +222,16 @@
           ? `Olá! Me chamo ${nome}, tenho interesse em ${mod.label} no turno da ${state.turno} e gostaria de saber horários e valores para aula experimental.`
           : `Olá! Tenho interesse em ${mod.label} no turno da ${state.turno} e gostaria de saber horários e valores para aula experimental.`;
 
-        const targetUrl = `https://tintim.link/whatsapp/${ACCOUNT}/${mod.code}?text=${encodeURIComponent(msg)}`;
+        let targetUrl;
+        try {
+          const base = new URL(`https://tintim.link/whatsapp/${ACCOUNT}/${mod.code}`);
+          const src = new URL(state.fallbackHref);
+          src.searchParams.forEach((v, k) => base.searchParams.set(k, v));
+          base.searchParams.set("text", msg);
+          targetUrl = base.toString();
+        } catch (_) {
+          targetUrl = `https://tintim.link/whatsapp/${ACCOUNT}/${mod.code}?text=${encodeURIComponent(msg)}`;
+        }
         pushDL("triagem_whatsapp_submit", {
           modalidade: mod.label,
           turno: state.turno,
@@ -256,10 +265,12 @@
     if (anchor.id === "av-direct-link") return;
 
     e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
     const href = anchor.getAttribute("href");
     const match = href.match(/tintim\.link\/whatsapp\/[^/]+\/([a-f0-9-]+)/i);
     const code = match ? match[1] : null;
     const preselectedKey = code && CODE_TO_KEY[code] ? CODE_TO_KEY[code] : null;
-    openModal(preselectedKey, href);
-  });
+    openModal(preselectedKey, anchor.href || href);
+  }, true);
 })();
