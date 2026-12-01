@@ -51,6 +51,29 @@
     window.dataLayer.push(Object.assign({ event: eventName }, extra || {}));
   }
 
+  function appendTintimParams(urlObj) {
+    document.cookie.split("; ").forEach((cookie) => {
+      const idx = cookie.indexOf("=");
+      if (idx === -1) return;
+      const fullName = cookie.slice(0, idx);
+      const value = cookie.slice(idx + 1);
+      if (fullName.startsWith("tt_") && value) {
+        const paramName = fullName.slice(3);
+        if (!urlObj.searchParams.has(paramName)) {
+          urlObj.searchParams.append(paramName, decodeURIComponent(value));
+        }
+      }
+    });
+    const pageParams = new URLSearchParams(window.location.search);
+    ["gclid", "gad_source", "wbraid", "gbraid", "fbclid", "utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "utm_id"].forEach((k) => {
+      const v = pageParams.get(k);
+      if (v && !urlObj.searchParams.has(k)) {
+        urlObj.searchParams.append(k, v);
+      }
+    });
+    return urlObj;
+  }
+
   function injectStyles() {
     if (document.getElementById("av-triagem-style")) return;
     const style = document.createElement("style");
@@ -141,7 +164,11 @@
     bar.style.width = `${Math.round((state.step / state.totalSteps) * 100)}%`;
     label.textContent = `Passo ${state.step} de ${state.totalSteps}`;
     backBtn.style.visibility = state.step > 1 ? "visible" : "hidden";
-    directLink.href = state.fallbackHref;
+    try {
+      directLink.href = appendTintimParams(new URL(state.fallbackHref)).toString();
+    } catch (_) {
+      directLink.href = state.fallbackHref;
+    }
 
     if (state.step === 1) {
       body.innerHTML = `
@@ -227,6 +254,7 @@
           const base = new URL(`https://tintim.link/whatsapp/${ACCOUNT}/${mod.code}`);
           const src = new URL(state.fallbackHref);
           src.searchParams.forEach((v, k) => base.searchParams.set(k, v));
+          appendTintimParams(base);
           base.searchParams.set("text", msg);
           targetUrl = base.toString();
         } catch (_) {
