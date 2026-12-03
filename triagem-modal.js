@@ -142,7 +142,10 @@
             <button id="av-close-btn" type="button" aria-label="Fechar" style="background:#f3f4f6; border:none; width:32px; height:32px; border-radius:999px; cursor:pointer; font-size:18px; color:#4b5563; display:flex; align-items:center; justify-content:center;">&times;</button>
           </div>
           <div id="av-triagem-body"></div>
-          <div style="margin-top:16px; display:flex; align-items:center; justify-content:space-between; font-size:12px;">
+          <div style="margin-top:14px; padding-top:10px; border-top:1px solid #f3f4f6; font-size:11.5px; color:#6b7280; text-align:center;">
+            📍 Rua Barros Sobrinho, 142 — Areias, Recife
+          </div>
+          <div style="margin-top:10px; display:flex; align-items:center; justify-content:space-between; font-size:12px;">
             <button id="av-back-btn" type="button" style="background:none; border:none; color:#6b7280; font-weight:600; cursor:pointer; padding:4px 0;">&larr; Voltar</button>
             <a id="av-direct-link" href="#" target="_blank" style="color:#6b7280; text-decoration:underline;">Ir direto sem preencher &rarr;</a>
           </div>
