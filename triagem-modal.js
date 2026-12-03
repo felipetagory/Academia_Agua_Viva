@@ -34,6 +34,13 @@
     { id: "Sábado", label: "Sábados", sub: "08h às 11h30" }
   ];
 
+  const IDADES_INFANTIL = [
+    { id: "6 a 8 anos", label: "6 a 8 anos", sub: "Iniciação / Adaptação" },
+    { id: "9 a 12 anos", label: "9 a 12 anos", sub: "Intermediário / Nados" },
+    { id: "13 a 17 anos", label: "13 a 17 anos", sub: "Juvenil" },
+    { id: "Menor de 6 anos", label: "Menor de 6 anos", sub: "Turma Bebês / Infantil" }
+  ];
+
   const CODE_TO_KEY = Object.fromEntries(
     Object.entries(MODALIDADES).map(([k, v]) => [v.code, k])
   );
@@ -43,8 +50,13 @@
     totalSteps: 3,
     modalidadeKey: null,
     turno: null,
+    idade: null,
     fallbackHref: `https://tintim.link/whatsapp/${ACCOUNT}/6c3eccfe-13ce-4230-bbd0-d989de53227a`
   };
+
+  function getTotalSteps() {
+    return state.modalidadeKey === "infantil" ? 4 : 3;
+  }
 
   function pushDL(eventName, extra) {
     window.dataLayer = window.dataLayer || [];
@@ -161,6 +173,7 @@
     const backBtn = document.getElementById("av-back-btn");
     const directLink = document.getElementById("av-direct-link");
 
+    state.totalSteps = getTotalSteps();
     bar.style.width = `${Math.round((state.step / state.totalSteps) * 100)}%`;
     label.textContent = `Passo ${state.step} de ${state.totalSteps}`;
     backBtn.style.visibility = state.step > 1 ? "visible" : "hidden";
@@ -192,6 +205,7 @@
       body.querySelectorAll("[data-mod]").forEach((btn) => {
         btn.addEventListener("click", () => {
           state.modalidadeKey = btn.getAttribute("data-mod");
+          state.idade = null;
           pushDL("triagem_step", { step: 1, modalidade: MODALIDADES[state.modalidadeKey].label });
           state.step = 2;
           render();
@@ -223,12 +237,39 @@
           render();
         });
       });
-    } else if (state.step === 3) {
+    } else if (state.step === 3 && state.modalidadeKey === "infantil") {
+      body.innerHTML = `
+        <h3 style="font-size:20px; font-weight:800; color:#111827; margin:0 0 6px;">Qual a idade da criança?</h3>
+        <p style="font-size:13px; color:#6b7280; margin:0 0 16px;">Para indicarmos a turma certa na aula experimental:</p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          ${IDADES_INFANTIL.map((a) => `
+            <button type="button" class="av-opt-btn ${state.idade === a.id ? "selected" : ""}" data-idade="${a.id}" style="flex-direction:column; align-items:flex-start; gap:4px;">
+              <div style="font-weight:700; font-size:15px; color:#111827;">${a.label}</div>
+              <div style="font-size:12px; color:#6b7280;">${a.sub}</div>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      body.querySelectorAll("[data-idade]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.idade = btn.getAttribute("data-idade");
+          pushDL("triagem_step", {
+            step: 3,
+            modalidade: MODALIDADES[state.modalidadeKey]?.label,
+            turno: state.turno,
+            idade: state.idade
+          });
+          state.step = 4;
+          render();
+        });
+      });
+    } else {
       const mod = MODALIDADES[state.modalidadeKey] || MODALIDADES.adulto;
+      const modSummary = state.modalidadeKey === "infantil" && state.idade ? `${mod.label} (${state.idade})` : mod.label;
       body.innerHTML = `
         <h3 style="font-size:20px; font-weight:800; color:#111827; margin:0 0 6px;">Como podemos te chamar?</h3>
         <p style="font-size:13px; color:#6b7280; margin:0 0 14px;">
-          Você escolheu <strong>${mod.label}</strong> (${state.turno}). Digite seu nome para abrir o WhatsApp:
+          Você escolheu <strong>${modSummary}</strong> (${state.turno}). Digite seu nome para abrir o WhatsApp:
         </p>
         <form id="av-triagem-form" style="display:flex; flex-direction:column; gap:12px;">
           <input id="av-nome-input" type="text" placeholder="Seu primeiro nome" autocomplete="given-name"
@@ -246,8 +287,8 @@
         e.preventDefault();
         const nome = (input.value || "").trim();
         const msg = nome
-          ? `Olá! Me chamo ${nome}, tenho interesse em ${mod.label} no turno da ${state.turno} e gostaria de saber horários e valores para aula experimental.`
-          : `Olá! Tenho interesse em ${mod.label} no turno da ${state.turno} e gostaria de saber horários e valores para aula experimental.`;
+          ? `Olá! Me chamo ${nome}, tenho interesse em ${modSummary} no turno da ${state.turno} e gostaria de saber horários e valores para aula experimental.`
+          : `Olá! Tenho interesse em ${modSummary} no turno da ${state.turno} e gostaria de saber horários e valores para aula experimental.`;
 
         let targetUrl;
         try {
@@ -261,8 +302,9 @@
           targetUrl = `https://tintim.link/whatsapp/${ACCOUNT}/${mod.code}?text=${encodeURIComponent(msg)}`;
         }
         pushDL("triagem_whatsapp_submit", {
-          modalidade: mod.label,
+          modalidade: modSummary,
           turno: state.turno,
+          idade: state.idade || undefined,
           has_name: Boolean(nome)
         });
         window.open(targetUrl, "_blank", "noopener");
@@ -275,6 +317,7 @@
     createModal();
     state.modalidadeKey = preselectedKey || null;
     state.turno = null;
+    state.idade = null;
     state.step = preselectedKey ? 2 : 1;
     state.fallbackHref = fallbackHref || state.fallbackHref;
     pushDL("triagem_open", { preselected: preselectedKey || "geral" });
