@@ -177,13 +177,31 @@
     const directLink = document.getElementById("av-direct-link");
 
     state.totalSteps = getTotalSteps();
+    const isLastStep = state.step === state.totalSteps;
     bar.style.width = `${Math.round((state.step / state.totalSteps) * 100)}%`;
     label.textContent = `Passo ${state.step} de ${state.totalSteps}`;
     backBtn.style.visibility = state.step > 1 ? "visible" : "hidden";
-    try {
-      directLink.href = appendTintimParams(new URL(state.fallbackHref)).toString();
-    } catch (_) {
-      directLink.href = state.fallbackHref;
+    directLink.style.visibility = isLastStep ? "visible" : "hidden";
+    if (isLastStep) {
+      const mod = MODALIDADES[state.modalidadeKey] || MODALIDADES.adulto;
+      const modSummary = state.modalidadeKey === "infantil" && state.idade ? `${mod.label} (${state.idade})` : mod.label;
+      const skipMsg = `Olá! Tenho interesse em ${modSummary} no turno da ${state.turno} e gostaria de saber horários e valores para aula experimental.`;
+      try {
+        const skipUrl = new URL(`https://tintim.link/whatsapp/${ACCOUNT}/${mod.code}`);
+        const src = new URL(state.fallbackHref);
+        src.searchParams.forEach((v, k) => skipUrl.searchParams.set(k, v));
+        appendTintimParams(skipUrl);
+        skipUrl.searchParams.set("text", skipMsg);
+        directLink.href = skipUrl.toString();
+      } catch (_) {
+        directLink.href = `https://tintim.link/whatsapp/${ACCOUNT}/${mod.code}?text=${encodeURIComponent(skipMsg)}`;
+      }
+    } else {
+      try {
+        directLink.href = appendTintimParams(new URL(state.fallbackHref)).toString();
+      } catch (_) {
+        directLink.href = state.fallbackHref;
+      }
     }
 
     if (state.step === 1) {
