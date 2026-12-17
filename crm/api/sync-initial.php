@@ -52,18 +52,18 @@ try {
         $fields = [
             'tintim_lead_id' => (int)$l['id'],
             'phone' => $phone,
-            'name' => !empty($l['name']) ? (string)$l['name'] : ($existing['name'] ?? $phone),
+            'name' => !empty($l['name']) ? (string)$l['name'] : (isset($existing['name']) ? $existing['name'] : $phone),
             'source' => map_tintim_source_label(isset($l['source']) ? $l['source'] : ''),
             'tintim_status_id' => $statusId,
             'tintim_status_name' => $statusName,
             'first_response_status' => $firstRespStatus,
             'first_interaction_at' => isset($l['first_message_datetime']) ? $l['first_message_datetime'] : null,
             'last_interaction_at' => isset($l['last_message_datetime']) ? $l['last_message_datetime'] : null,
-            'sale_amount' => isset($l['sale_amount']) ? (float)$l['sale_amount'] : ($existing['sale_amount'] ?? 0.0),
-            'utm_campaign' => isset($origin['utm_campaign']) ? (string)$origin['utm_campaign'] : ($existing['utm_campaign'] ?? ''),
-            'utm_term' => isset($origin['utm_term']) ? (string)$origin['utm_term'] : ($existing['utm_term'] ?? ''),
+            'sale_amount' => isset($l['sale_amount']) ? (float)$l['sale_amount'] : (isset($existing['sale_amount']) ? $existing['sale_amount'] : 0.0),
+            'utm_campaign' => isset($origin['utm_campaign']) ? (string)$origin['utm_campaign'] : (isset($existing['utm_campaign']) ? $existing['utm_campaign'] : ''),
+            'utm_term' => isset($origin['utm_term']) ? (string)$origin['utm_term'] : (isset($existing['utm_term']) ? $existing['utm_term'] : ''),
             'crm_column' => $crmCol,
-            'awaiting_reply' => $existing ? ($existing['awaiting_reply'] ?? ($firstRespStatus === 'awaiting')) : ($firstRespStatus === 'awaiting'),
+            'awaiting_reply' => ($existing && isset($existing['awaiting_reply'])) ? $existing['awaiting_reply'] : ($firstRespStatus === 'awaiting'),
             'updated_at' => date('c'),
         ];
 

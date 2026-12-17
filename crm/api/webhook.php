@@ -49,17 +49,17 @@ try {
         $firstRespStatus = isset($payload['first_response_status']) ? (string)$payload['first_response_status'] : '';
         $fields = [
             'phone' => $phone,
-            'name' => !empty($payload['name']) ? (string)$payload['name'] : ($existing['name'] ?? $phone),
+            'name' => !empty($payload['name']) ? (string)$payload['name'] : (isset($existing['name']) ? $existing['name'] : $phone),
             'source' => map_tintim_source_label(isset($payload['source']) ? $payload['source'] : ''),
             'tintim_status_id' => $statusId,
             'tintim_status_name' => $statusName,
             'first_response_status' => $firstRespStatus,
-            'first_interaction_at' => isset($payload['first_interaction_at']) ? $payload['first_interaction_at'] : ($existing['first_interaction_at'] ?? null),
-            'last_interaction_at' => isset($payload['last_interaction_at']) ? $payload['last_interaction_at'] : ($existing['last_interaction_at'] ?? null),
-            'first_response_at' => isset($payload['first_response_at']) ? $payload['first_response_at'] : ($existing['first_response_at'] ?? null),
-            'sale_amount' => isset($payload['sale_amount']) ? (float)$payload['sale_amount'] : ($existing['sale_amount'] ?? 0.0),
-            'utm_campaign' => isset($payload['utm_campaign']) ? (string)$payload['utm_campaign'] : ($existing['utm_campaign'] ?? ''),
-            'utm_term' => isset($payload['utm_term']) ? (string)$payload['utm_term'] : ($existing['utm_term'] ?? ''),
+            'first_interaction_at' => isset($payload['first_interaction_at']) ? $payload['first_interaction_at'] : (isset($existing['first_interaction_at']) ? $existing['first_interaction_at'] : null),
+            'last_interaction_at' => isset($payload['last_interaction_at']) ? $payload['last_interaction_at'] : (isset($existing['last_interaction_at']) ? $existing['last_interaction_at'] : null),
+            'first_response_at' => isset($payload['first_response_at']) ? $payload['first_response_at'] : (isset($existing['first_response_at']) ? $existing['first_response_at'] : null),
+            'sale_amount' => isset($payload['sale_amount']) ? (float)$payload['sale_amount'] : (isset($existing['sale_amount']) ? $existing['sale_amount'] : 0.0),
+            'utm_campaign' => isset($payload['utm_campaign']) ? (string)$payload['utm_campaign'] : (isset($existing['utm_campaign']) ? $existing['utm_campaign'] : ''),
+            'utm_term' => isset($payload['utm_term']) ? (string)$payload['utm_term'] : (isset($existing['utm_term']) ? $existing['utm_term'] : ''),
             'crm_column' => $crmCol,
             'updated_at' => date('c'),
         ];
@@ -83,21 +83,26 @@ try {
         $fromMe = array_key_exists('from_me', $payload) ? $payload['from_me'] : null;
         $msgId = isset($payload['message_id']) ? (string)$payload['message_id'] : '';
         $statusObj = isset($leadObj['status']) && is_array($leadObj['status']) ? $leadObj['status'] : [];
-        $statusId = isset($statusObj['id']) ? (int)$statusObj['id'] : ($existing['tintim_status_id'] ?? null);
-        $statusName = isset($statusObj['name']) ? (string)$statusObj['name'] : ($existing['tintim_status_name'] ?? '');
+        $statusId = isset($statusObj['id']) ? (int)$statusObj['id'] : (isset($existing['tintim_status_id']) ? $existing['tintim_status_id'] : null);
+        $statusName = isset($statusObj['name']) ? (string)$statusObj['name'] : (isset($existing['tintim_status_name']) ? $existing['tintim_status_name'] : '');
 
-        $crmCol = $existing['crm_column'] ?? 'novo';
+        $crmCol = ($existing && !empty($existing['crm_column'])) ? $existing['crm_column'] : 'novo';
         if ($fromMe === true && $crmCol === 'novo') {
             $crmCol = 'em_atendimento';
         }
 
+        $msgPreview = '[Mídia/Áudio]';
+        if ($msgText !== '') {
+            $msgPreview = function_exists('mb_substr') ? mb_substr($msgText, 0, 280, 'UTF-8') : substr($msgText, 0, 280);
+        }
+
         $fields = [
             'phone' => $phone,
-            'name' => !empty($leadObj['name']) ? (string)$leadObj['name'] : ($existing['name'] ?? $phone),
-            'source' => map_tintim_source_label(isset($leadObj['source']) ? $leadObj['source'] : ($existing['source'] ?? '')),
+            'name' => !empty($leadObj['name']) ? (string)$leadObj['name'] : (isset($existing['name']) ? $existing['name'] : $phone),
+            'source' => map_tintim_source_label(isset($leadObj['source']) ? $leadObj['source'] : (isset($existing['source']) ? $existing['source'] : '')),
             'tintim_status_id' => $statusId,
             'tintim_status_name' => $statusName,
-            'last_message_text' => $msgText !== '' ? mb_substr($msgText, 0, 280, 'UTF-8') : '[Mídia/Áudio]',
+            'last_message_text' => $msgPreview,
             'last_message_from_me' => $fromMe,
             'last_message_id' => $msgId,
             'last_message_at' => date('c'),
