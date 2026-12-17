@@ -302,3 +302,18 @@ function parse_modal_message($text) {
     }
     return $out;
 }
+
+function detect_price_message($text) {
+    $t = (string)$text;
+    if ($t === '') return false;
+    return (bool)preg_match('/(matr[ií]cula|mensalidade|pacote\s+de\s+6|190,00|180,00|160,00|210,00|45,00)/iu', $t);
+}
+
+function calc_response_seconds($firstIso, $respIso) {
+    if (!$firstIso || !$respIso) return null;
+    $t1 = strtotime((string)$firstIso);
+    $t2 = strtotime((string)$respIso);
+    if ($t1 === false || $t2 === false) return null;
+    $diff = $t2 - $t1;
+    return $diff >= 0 ? (int)$diff : 0;
+}

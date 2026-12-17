@@ -27,6 +27,9 @@ try {
     }
 
     $synced = 0;
+    $enriched = 0;
+    $maxEnrich = 15;
+
     foreach ($res['body']['results'] as $l) {
         $phone = normalize_phone(isset($l['phone']) ? $l['phone'] : '');
         if (!$phone) continue;
@@ -49,11 +52,13 @@ try {
         }
 
         $origin = isset($l['origin']) && is_array($l['origin']) ? $l['origin'] : [];
+        $srcRaw = isset($l['source']) ? strtolower((string)$l['source']) : '';
+
         $fields = [
             'tintim_lead_id' => (int)$l['id'],
             'phone' => $phone,
             'name' => !empty($l['name']) ? (string)$l['name'] : (isset($existing['name']) ? $existing['name'] : $phone),
-            'source' => map_tintim_source_label(isset($l['source']) ? $l['source'] : ''),
+            'source' => map_tintim_source_label($srcRaw),
             'tintim_status_id' => $statusId,
             'tintim_status_name' => $statusName,
             'first_response_status' => $firstRespStatus,
@@ -67,11 +72,65 @@ try {
             'updated_at' => date('c'),
         ];
 
+        // Enriquece até 15 leads recentes (google ou unknown) com histórico de mensagens
+        if ($enriched < $maxEnrich && ($srcRaw === 'google' || $srcRaw === 'unknown')) {
+            $mRes = tintim_api(
+                'GET',
+                '/accounts/' . rawurlencode($cfg['tintim_account_code']) . '/leads/' . (int)$l['id'] . '/messages?page_size=15',
+                $cfg['tintim_token']
+            );
+            if ($mRes['status'] >= 200 && $mRes['status'] < 300 && !empty($mRes['body']['results'])) {
+                $msgs = $mRes['body']['results'];
+                $newest = $msgs[0];
+                $newestText = isset($newest['message']) ? (string)$newest['message'] : '';
+                $newestFromMe = array_key_exists('from_me', $newest) ? $newest['from_me'] : null;
+
+                $preview = '[Mídia/Áudio]';
+                if ($newestText !== '') {
+                    $preview = function_exists('mb_substr') ? mb_substr($newestText, 0, 280, 'UTF-8') : substr($newestText, 0, 280);
+                }
+
+                $fields['last_message_text'] = $preview;
+                $fields['last_message_from_me'] = $newestFromMe;
+                $fields['last_message_at'] = isset($newest['message_datetime']) ? $newest['message_datetime'] : null;
+                $fields['awaiting_reply'] = ($newestFromMe === false);
+
+                $firstInAt = null;
+                $firstOutAt = null;
+                foreach (array_reverse($msgs) as $m) {
+                    $fm = array_key_exists('from_me', $m) ? $m['from_me'] : null;
+                    $txt = isset($m['message']) ? (string)$m['message'] : '';
+                    $dt = isset($m['message_datetime']) ? $m['message_datetime'] : null;
+                    if ($fm === false) {
+                        if ($firstInAt === null) $firstInAt = $dt;
+                        $parsed = parse_modal_message($txt);
+                        if (!empty($parsed['modalidade'])) $fields['modalidade'] = $parsed['modalidade'];
+                        if (!empty($parsed['turno'])) $fields['turno'] = $parsed['turno'];
+                        if (!empty($parsed['idade'])) $fields['idade'] = $parsed['idade'];
+                    } elseif ($fm === true) {
+                        if ($firstOutAt === null) $firstOutAt = $dt;
+                        if (detect_price_message($txt)) {
+                            $fields['price_sent'] = true;
+                            $fields['price_sent_at'] = $dt;
+                        }
+                    }
+                }
+                if ($firstOutAt !== null) {
+                    $fields['first_response_at'] = $firstOutAt;
+                    $sec = calc_response_seconds($firstInAt ? $firstInAt : $fields['first_interaction_at'], $firstOutAt);
+                    if ($sec !== null) {
+                        $fields['first_response_seconds'] = $sec;
+                    }
+                }
+                $enriched++;
+            }
+        }
+
         fs_upsert_lead($projectId, $fsToken, $phone, $fields);
         $synced++;
     }
 
-    send_json(200, ['ok' => true, 'synced' => $synced]);
+    send_json(200, ['ok' => true, 'synced' => $synced, 'enriched' => $enriched]);
 } catch (Exception $e) {
     send_json(500, ['ok' => false, 'error' => 'server_error', 'message' => $e->getMessage()]);
 }

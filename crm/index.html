@@ -3,14 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>CRM Comercial — Academia Água Viva</title>
+  <title>Radar Comercial — Academia Água Viva</title>
   <meta name="robots" content="noindex, nofollow">
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
-    .kanban-col { min-height: 64vh; }
-    .kanban-drop-active { background: #e0f2fe !important; outline: 2px dashed #0284c7; }
-    .card-dragging { opacity: 0.45; transform: scale(0.98); }
     ::-webkit-scrollbar { width: 7px; height: 7px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
   </style>
@@ -22,9 +19,9 @@
     <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-7">
       <div class="flex items-center justify-between mb-6">
         <div>
-          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 px-2.5 py-1 rounded-full">CRM Comercial</span>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 px-2.5 py-1 rounded-full">Radar Automático</span>
           <h1 class="text-xl font-extrabold text-slate-900 mt-2">Academia Água Viva</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Acesso restrito à gestão e equipe comercial</p>
+          <p class="text-xs text-slate-500 mt-0.5">Monitoramento comercial em tempo real (Firebase + Tintim)</p>
         </div>
         <div class="w-11 h-11 rounded-xl bg-sky-600 text-white flex items-center justify-center font-black text-lg">AV</div>
       </div>
@@ -43,47 +40,48 @@
         <div id="login-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
         <button id="login-btn" type="submit"
           class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer">
-          Entrar no CRM
+          Entrar no Radar
         </button>
       </form>
     </div>
   </div>
 
-  <!-- PAINEL PRINCIPAL -->
+  <!-- DASHBOARD RADAR -->
   <div id="app-view" class="hidden min-h-screen flex flex-col">
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-      <div class="max-w-[1720px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        <!-- Marca + Abas -->
+      <div class="max-w-[1440px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-4">
           <div class="flex items-center gap-2.5">
             <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center font-black text-sm">AV</div>
             <div>
-              <h1 class="text-sm font-extrabold text-slate-900 leading-tight">CRM Água Viva</h1>
-              <p class="text-[11px] text-slate-500">Tempo real • Firebase + Tintim</p>
+              <h1 class="text-sm font-extrabold text-slate-900 leading-tight">Radar Comercial — Água Viva</h1>
+              <p class="text-[11px] text-slate-500">100% automático • Zero preenchimento manual</p>
             </div>
           </div>
 
-          <nav class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold" aria-label="Visões do funil">
-            <button type="button" data-view="kanban" class="view-tab px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer">Kanban</button>
-            <button type="button" data-view="lista" class="view-tab px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">Lista</button>
-            <button type="button" data-view="agenda" class="view-tab px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">Agenda &amp; Perdas</button>
+          <nav class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-bold">
+            <button type="button" data-view="radar" class="view-tab px-3 py-1.5 rounded-lg bg-white text-slate-900 shadow-xs cursor-pointer">Radar ao Vivo</button>
+            <button type="button" data-view="lista" class="view-tab px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer">Todos os Leads</button>
           </nav>
         </div>
 
-        <!-- KPIs -->
-        <div class="flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-bold">Total: <span id="kpi-total">0</span></span>
-          <span class="bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-lg font-bold">Aguardando: <span id="kpi-awaiting">0</span></span>
-          <span class="bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-lg font-bold">Esfriando (&gt;24h): <span id="kpi-cooling">0</span></span>
-          <span class="bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1 rounded-lg font-bold">Agendados: <span id="kpi-agendado">0</span></span>
-          <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg font-bold">Matriculados: <span id="kpi-matriculado">0</span> (<span id="kpi-revenue">R$ 0</span>)</span>
-        </div>
-
-        <!-- Ações -->
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="global-source" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
+            <option value="google">Foco: Google Ads</option>
+            <option value="all">Origem: Todas</option>
+          </select>
+          <select id="global-period" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
+            <option value="7">Últimos 7 dias</option>
+            <option value="30" selected>Últimos 30 dias</option>
+            <option value="all">Todo o histórico</option>
+          </select>
+          <button id="copy-alert-btn" type="button"
+            class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+            📋 Copiar cobrança p/ WhatsApp
+          </button>
           <button id="sync-btn" type="button"
             class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
-            ↻ Importar 30
+            ↻ Atualizar Tintim
           </button>
           <button id="logout-btn" type="button"
             class="text-xs font-bold text-slate-600 hover:text-red-600 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer">
@@ -91,138 +89,103 @@
           </button>
         </div>
       </div>
-
-      <!-- Barra de Filtros -->
-      <div class="max-w-[1720px] mx-auto px-4 py-2 border-t border-slate-100 flex flex-wrap items-center gap-2 bg-slate-50/70">
-        <input id="search-input" type="search" placeholder="Buscar nome ou telefone..."
-          class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 w-52">
-        <select id="filter-source" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
-          <option value="all">Origem: Todas</option>
-          <option value="google">Google Ads</option>
-          <option value="meta">Meta Ads</option>
-          <option value="outras">Outras</option>
-          <option value="nao">Não rastreada</option>
-        </select>
-        <select id="filter-owner" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
-          <option value="all">Responsável: Todos</option>
-          <option value="Zaine">Zaine</option>
-          <option value="Milena">Milena</option>
-          <option value="Marlli">Marlli</option>
-          <option value="none">Sem responsável</option>
-        </select>
-        <select id="filter-alert" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
-          <option value="all">Status: Todos</option>
-          <option value="awaiting">Aguardando resposta</option>
-          <option value="cooling">Esfriando (&gt;24h)</option>
-        </select>
-      </div>
     </header>
 
     <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
 
-    <!-- CONTEÚDO -->
-    <main class="flex-1 max-w-[1720px] w-full mx-auto p-4">
-      <!-- VISÃO KANBAN (colunas largura fixa com scroll horizontal confortável) -->
-      <div id="view-kanban" class="flex gap-4 overflow-x-auto pb-4 items-start"></div>
-
-      <!-- VISÃO LISTA -->
-      <div id="view-lista" class="hidden bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto"></div>
-
-      <!-- VISÃO AGENDA & PERDAS -->
-      <div id="view-agenda" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
-    </main>
-  </div>
-
-  <!-- DOSSIÊ LATERAL (DRAWER) -->
-  <div id="dossier-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex justify-end">
-    <aside class="bg-white w-full max-w-md h-full shadow-2xl border-l border-slate-200 flex flex-col">
-      <div class="p-4 border-b border-slate-200 flex items-start justify-between gap-3">
-        <div class="min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h2 id="dm-name" class="text-base font-extrabold text-slate-900 truncate">Lead</h2>
-            <span id="dm-source-badge"></span>
+    <main class="flex-1 max-w-[1440px] w-full mx-auto p-4 space-y-4">
+      <!-- VISÃO 1: RADAR AO VIVO -->
+      <div id="view-radar" class="space-y-4">
+        <!-- KPIs -->
+        <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <div id="kpi-card-await" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Aguardando resposta</div>
+            <div id="kpi-awaiting" class="text-2xl font-black text-rose-600 mt-1">0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Última msg foi do cliente</div>
           </div>
-          <p id="dm-phone" class="text-xs text-slate-500 mt-0.5"></p>
-        </div>
-        <button id="dm-close" type="button" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold cursor-pointer shrink-0">&times;</button>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="text-[11px] font-bold uppercase text-slate-500">SLA médio (1ª resp.)</div>
+            <div id="kpi-sla" class="text-2xl font-black text-slate-900 mt-1">—</div>
+            <div id="kpi-sla-sub" class="text-[11px] text-slate-500 mt-0.5">Baseado no histórico</div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Travaram pós-preço</div>
+            <div id="kpi-price-stuck" class="text-2xl font-black text-amber-600 mt-1">0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Receberam valor há &gt;6h</div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Leads no recorte</div>
+            <div id="kpi-total" class="text-2xl font-black text-sky-600 mt-1">0</div>
+            <div id="kpi-total-sub" class="text-[11px] text-slate-500 mt-0.5">No período selecionado</div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs col-span-2 sm:col-span-1">
+            <div class="text-[11px] font-bold uppercase text-slate-500">Funil no Tintim</div>
+            <div id="kpi-funnel" class="text-2xl font-black text-emerald-600 mt-1">0 / 0</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Agendados / Matriculados</div>
+          </div>
+        </section>
+
+        <!-- FILAS DE AÇÃO IMEDIATA -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-rose-200 shadow-xs overflow-hidden flex flex-col">
+            <div class="bg-rose-50 border-b border-rose-200 px-4 py-3 flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-extrabold text-rose-900">🚨 Esperando Resposta Agora</h2>
+                <p class="text-[11px] text-rose-700">Leads cuja última mensagem foi enviada pelo cliente</p>
+              </div>
+              <span id="badge-awaiting" class="text-xs font-extrabold bg-rose-600 text-white px-2.5 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="list-awaiting" class="p-3 space-y-2.5 max-h-[430px] overflow-y-auto"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-amber-200 shadow-xs overflow-hidden flex flex-col">
+            <div class="bg-amber-50 border-b border-amber-200 px-4 py-3 flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-extrabold text-amber-900">💸 Travaram no Preço / Esfriando (&gt;6h)</h2>
+                <p class="text-[11px] text-amber-800">Receberam valores ou ficaram parados sem agendar</p>
+              </div>
+              <span id="badge-stuck" class="text-xs font-extrabold bg-amber-600 text-white px-2.5 py-0.5 rounded-full">0</span>
+            </div>
+            <div id="list-stuck" class="p-3 space-y-2.5 max-h-[430px] overflow-y-auto"></div>
+          </div>
+        </section>
+
+        <!-- INTELIGÊNCIA AUTOMÁTICA -->
+        <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
+            <h2 class="text-sm font-extrabold text-slate-900">📊 Demanda Captada no Site (Modalidade &amp; Turno)</h2>
+            <p class="text-[11px] text-slate-500 mb-3">Extraído automaticamente das mensagens do formulário</p>
+            <div id="chart-demand" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4">
+            <h2 class="text-sm font-extrabold text-slate-900">🎯 Origens &amp; Etapas Registradas no Tintim</h2>
+            <p class="text-[11px] text-slate-500 mb-3">Visão consolidada do recorte selecionado</p>
+            <div id="chart-sources" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+        </section>
       </div>
 
-      <div class="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
-        <div class="flex items-center gap-2">
-          <a id="dm-wa-link" href="#" target="_blank" rel="noopener"
-            class="flex-1 text-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl transition">
-            Abrir conversa no WhatsApp
-          </a>
-        </div>
-
-        <div id="dm-modal-info" class="hidden bg-sky-50 border border-sky-200 rounded-xl p-3 text-sky-900"></div>
-
-        <div id="dm-last-msg-box" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3">
-          <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">Última mensagem registrada</div>
-          <p id="dm-last-msg" class="text-slate-700"></p>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Etapa do Funil</label>
-            <select id="dm-col" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white"></select>
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Responsável</label>
-            <select id="dm-owner" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold bg-white">
-              <option value="">Sem responsável</option>
-              <option value="Zaine">Zaine</option>
-              <option value="Milena">Milena</option>
-              <option value="Marlli">Marlli</option>
-            </select>
-          </div>
-        </div>
-
-        <div id="dm-sale-wrap" class="hidden">
-          <label class="block font-bold text-emerald-800 mb-1">Valor da Matrícula / Mensalidade (R$)</label>
-          <input id="dm-sale" type="number" step="0.01" min="0" value="190.00"
-            class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-emerald-50/40 font-bold">
-        </div>
-
-        <div id="dm-loss-wrap" class="hidden">
-          <label class="block font-bold text-rose-800 mb-1">Motivo da Perda</label>
-          <select id="dm-loss-reason" class="w-full px-3 py-2 rounded-xl border border-rose-300 bg-rose-50/40 font-semibold">
-            <option value="">Selecione o motivo...</option>
-            <option value="Preço">Preço / Taxa de matrícula</option>
-            <option value="Distância">Distância / Localização</option>
-            <option value="Horário">Horário incompatível</option>
-            <option value="Sem resposta">Parou de responder</option>
-            <option value="Só pesquisando">Só pesquisando / Futuro</option>
-            <option value="Outro">Outro</option>
+      <!-- VISÃO 2: TODOS OS LEADS -->
+      <div id="view-lista" class="hidden space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 flex flex-wrap items-center gap-2">
+          <input id="search-input" type="search" placeholder="Buscar por nome ou telefone..."
+            class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 w-60">
+          <select id="list-status-filter" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
+            <option value="all">Todos os status</option>
+            <option value="awaiting">Aguardando resposta</option>
+            <option value="price">Travou no preço</option>
+            <option value="agendado">Agendou Experimental</option>
+            <option value="matriculado">Matriculado</option>
           </select>
         </div>
-
-        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
-          <div class="font-bold text-slate-800">Próxima Ação / Agendamento</div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <input id="dm-next-date" type="datetime-local" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
-            <input id="dm-next-text" type="text" placeholder="Ex.: Aula exp. 19h15 / Cobrar retorno"
-              class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
-          </div>
-        </div>
-
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">Observações comerciais</label>
-          <textarea id="dm-notes" rows="3" placeholder="Anote objeções, preferências de horário, nome do aluno..."
-            class="w-full px-3 py-2 rounded-xl border border-slate-300 resize-none"></textarea>
-        </div>
-
-        <div class="border-t border-slate-200 pt-3">
-          <div class="text-[10px] font-bold uppercase text-slate-400 mb-2">Histórico de movimentações</div>
-          <div id="dm-timeline" class="space-y-2"></div>
-        </div>
+        <div id="table-wrap" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto"></div>
       </div>
-
-      <div class="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
-        <button id="dm-cancel" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200 cursor-pointer">Fechar</button>
-        <button id="dm-save" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white cursor-pointer">Salvar e sincronizar</button>
-      </div>
-    </aside>
+    </main>
   </div>
 
   <script type="module">
@@ -244,33 +207,21 @@
     const auth = getAuth(app);
     const db = getFirestore(app);
 
-    const COLUMNS = [
-      { id: "novo", label: "Novo Lead", border: "border-slate-400", dot: "bg-slate-500" },
-      { id: "em_atendimento", label: "Em Atendimento", border: "border-sky-500", dot: "bg-sky-500" },
-      { id: "followup", label: "Follow-up / Preço", border: "border-amber-500", dot: "bg-amber-500" },
-      { id: "agendado", label: "Experimental Agendada", border: "border-indigo-500", dot: "bg-indigo-600" },
-      { id: "matriculado", label: "Matriculado", border: "border-emerald-500", dot: "bg-emerald-600" },
-      { id: "perdido", label: "Perdido", border: "border-rose-400", dot: "bg-rose-500" }
-    ];
-
     let currentUser = null;
     let allLeads = [];
     let unsubscribe = null;
-    let activeLead = null;
-    let activeView = "kanban";
+    let activeView = "radar";
 
     const loginView = document.getElementById("login-view");
     const appView = document.getElementById("app-view");
     const loginForm = document.getElementById("login-form");
     const loginError = document.getElementById("login-error");
-    const kanbanEl = document.getElementById("view-kanban");
-    const listaEl = document.getElementById("view-lista");
-    const agendaEl = document.getElementById("view-agenda");
-    const searchInput = document.getElementById("search-input");
-    const filterSource = document.getElementById("filter-source");
-    const filterOwner = document.getElementById("filter-owner");
-    const filterAlert = document.getElementById("filter-alert");
     const toastEl = document.getElementById("toast");
+
+    const globalSource = document.getElementById("global-source");
+    const globalPeriod = document.getElementById("global-period");
+    const searchInput = document.getElementById("search-input");
+    const listStatusFilter = document.getElementById("list-status-filter");
 
     function showToast(msg, isErr = false) {
       toastEl.textContent = msg;
@@ -284,28 +235,45 @@
       return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     }
 
+    function leadTimeMs(lead) {
+      const ref = lead.last_message_at || lead.last_interaction_at || lead.first_interaction_at || lead.updated_at;
+      const t = ref ? new Date(ref).getTime() : NaN;
+      return isNaN(t) ? 0 : t;
+    }
+
     function formatAge(iso) {
-      if (!iso) return "";
+      if (!iso) return "—";
       const ms = Date.now() - new Date(iso).getTime();
-      if (isNaN(ms) || ms < 0) return "";
+      if (isNaN(ms) || ms < 0) return "agora";
       const mins = Math.floor(ms / 60000);
-      if (mins < 60) return `há ${mins}m`;
+      if (mins < 60) return `${mins} min`;
       const hrs = Math.floor(mins / 60);
-      if (hrs < 24) return `há ${hrs}h`;
-      const days = Math.floor(hrs / 24);
-      return `há ${days}d`;
+      if (hrs < 24) return `${hrs}h`;
+      return `${Math.floor(hrs / 24)}d`;
     }
 
-    function isCooling(lead) {
-      const col = lead.crm_column || "novo";
-      if (col === "matriculado" || col === "perdido" || col === "agendado") return false;
-      const ref = lead.last_message_at || lead.last_interaction_at || lead.updated_at;
+    function formatSla(sec) {
+      if (sec === null || sec === undefined || isNaN(sec)) return "—";
+      const mins = Math.round(sec / 60);
+      if (mins < 60) return `${mins} min`;
+      const hrs = (mins / 60).toFixed(1).replace(".", ",");
+      return `${hrs}h`;
+    }
+
+    function isClosedStage(lead) {
+      const st = Number(lead.tintim_status_id || 0);
+      const col = lead.crm_column || "";
+      return st === 169211 || st === 168819 || col === "agendado" || col === "matriculado" || col === "perdido";
+    }
+
+    function isPriceStuck(lead) {
+      if (isClosedStage(lead)) return false;
+      const ref = lead.price_sent_at || lead.last_message_at || lead.last_interaction_at;
       if (!ref) return false;
-      return (Date.now() - new Date(ref).getTime()) > 24 * 3600 * 1000;
-    }
-
-    function formatMoney(v) {
-      return Number(v || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+      const hours = (Date.now() - new Date(ref).getTime()) / 3600000;
+      if (lead.price_sent && hours >= 6) return true;
+      if (!lead.awaiting_reply && hours >= 24) return true;
+      return false;
     }
 
     function sourceBadge(source) {
@@ -316,377 +284,234 @@
       return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">Não rastreada</span>`;
     }
 
-    function getFilteredLeads() {
-      const q = searchInput.value.trim().toLowerCase();
-      const fs = filterSource.value;
-      const fo = filterOwner.value;
-      const fa = filterAlert.value;
+    function getScopedLeads() {
+      const srcFilter = globalSource.value;
+      const days = globalPeriod.value;
+      const cutoff = days === "all" ? 0 : Date.now() - Number(days) * 24 * 3600 * 1000;
 
       return allLeads.filter((l) => {
-        if (q && !(String(l.name || "").toLowerCase().includes(q) || String(l.phone || "").includes(q))) return false;
-        const src = String(l.source || "").toLowerCase();
-        if (fs === "google" && !src.includes("google")) return false;
-        if (fs === "meta" && !src.includes("meta")) return false;
-        if (fs === "outras" && !src.includes("outras")) return false;
-        if (fs === "nao" && (src.includes("google") || src.includes("meta") || src.includes("outras"))) return false;
-
-        if (fo === "none" && l.owner) return false;
-        if (fo !== "all" && fo !== "none" && l.owner !== fo) return false;
-
-        if (fa === "awaiting" && !l.awaiting_reply) return false;
-        if (fa === "cooling" && !isCooling(l)) return false;
+        if (srcFilter === "google" && !String(l.source || "").toLowerCase().includes("google")) return false;
+        if (cutoff > 0) {
+          const ref = l.first_interaction_at || l.last_interaction_at || l.last_message_at || l.updated_at;
+          const t = ref ? new Date(ref).getTime() : 0;
+          if (t && t < cutoff) return false;
+        }
         return true;
       });
     }
 
-    async function callApi(path, body = {}) {
-      if (!currentUser) throw new Error("Usuário não autenticado");
-      const token = await currentUser.getIdToken();
-      const res = await fetch(`./api/${path}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${token}`
-        },
-        body: JSON.stringify(body)
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        throw new Error(data.message || data.error || `HTTP ${res.status}`);
-      }
-      return data;
-    }
-
-    async function saveLeadUpdate(payload) {
-      try {
-        showToast("Salvando alteração...");
-        const res = await callApi("move-stage.php", payload);
-        if (res.tintim_synced) {
-          showToast("Salvo e sincronizado com o Tintim!");
-        } else if (res.tintim_error) {
-          showToast(`Salvo no CRM (aviso Tintim: ${res.tintim_error})`, true);
-        } else {
-          showToast("Alteração salva!");
-        }
-      } catch (err) {
-        showToast(`Erro ao salvar: ${err.message}`, true);
-      }
-    }
-
-    function openDossier(lead, overrideCol = null) {
-      activeLead = lead;
-      const colVal = overrideCol || lead.crm_column || "novo";
-      document.getElementById("dm-name").textContent = lead.name || lead.phone;
-      document.getElementById("dm-source-badge").innerHTML = sourceBadge(lead.source);
-      document.getElementById("dm-phone").textContent = `+${lead.phone}`;
-      document.getElementById("dm-wa-link").href = `https://wa.me/${lead.phone}`;
-
-      const modalInfo = document.getElementById("dm-modal-info");
-      if (lead.modalidade || lead.turno) {
-        modalInfo.innerHTML = `<strong>Interesse captado no site:</strong> ${escapeHtml(lead.modalidade || "")} ${lead.idade ? "(" + escapeHtml(lead.idade) + ")" : ""} ${lead.turno ? "• Turno: " + escapeHtml(lead.turno) : ""}`;
-        modalInfo.classList.remove("hidden");
-      } else {
-        modalInfo.classList.add("hidden");
-      }
-
-      const lastMsgBox = document.getElementById("dm-last-msg-box");
-      if (lead.last_message_text) {
-        document.getElementById("dm-last-msg").textContent = lead.last_message_text;
-        lastMsgBox.classList.remove("hidden");
-      } else {
-        lastMsgBox.classList.add("hidden");
-      }
-
-      const sel = document.getElementById("dm-col");
-      sel.innerHTML = COLUMNS.map((c) => `<option value="${c.id}" ${colVal === c.id ? "selected" : ""}>${c.label}</option>`).join("");
-      document.getElementById("dm-owner").value = lead.owner || "";
-      document.getElementById("dm-sale").value = lead.sale_amount > 0 ? Number(lead.sale_amount).toFixed(2) : "190.00";
-      document.getElementById("dm-loss-reason").value = lead.loss_reason || "";
-      document.getElementById("dm-next-date").value = lead.next_action_date || "";
-      document.getElementById("dm-next-text").value = lead.next_action_text || "";
-      document.getElementById("dm-notes").value = lead.notes || "";
-
-      document.getElementById("dm-sale-wrap").classList.toggle("hidden", colVal !== "matriculado");
-      document.getElementById("dm-loss-wrap").classList.toggle("hidden", colVal !== "perdido");
-
-      const tlEl = document.getElementById("dm-timeline");
-      const tl = Array.isArray(lead.timeline) ? lead.timeline : [];
-      if (tl.length === 0) {
-        tlEl.innerHTML = `<p class="text-[11px] text-slate-400">Sem movimentações registradas ainda.</p>`;
-      } else {
-        tlEl.innerHTML = tl.map((item) => `
-          <div class="bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5">
-            <div class="text-[11px] font-semibold text-slate-800">${escapeHtml(item.text)}</div>
-            <div class="text-[10px] text-slate-400">${escapeHtml(item.by || "")} • ${new Date(item.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</div>
-          </div>
-        `).join("");
-      }
-
-      document.getElementById("dossier-backdrop").classList.remove("hidden");
-    }
-
-    document.getElementById("dm-col").addEventListener("change", (e) => {
-      document.getElementById("dm-sale-wrap").classList.toggle("hidden", e.target.value !== "matriculado");
-      document.getElementById("dm-loss-wrap").classList.toggle("hidden", e.target.value !== "perdido");
-    });
-    document.getElementById("dm-close").addEventListener("click", () => document.getElementById("dossier-backdrop").classList.add("hidden"));
-    document.getElementById("dm-cancel").addEventListener("click", () => document.getElementById("dossier-backdrop").classList.add("hidden"));
-    document.getElementById("dossier-backdrop").addEventListener("click", (e) => {
-      if (e.target.id === "dossier-backdrop") document.getElementById("dossier-backdrop").classList.add("hidden");
-    });
-
-    document.getElementById("dm-save").addEventListener("click", async () => {
-      if (!activeLead) return;
-      const newCol = document.getElementById("dm-col").value;
-      const payload = {
-        phone: activeLead.phone,
-        crm_column: newCol,
-        owner: document.getElementById("dm-owner").value,
-        next_action_date: document.getElementById("dm-next-date").value,
-        next_action_text: document.getElementById("dm-next-text").value,
-        loss_reason: newCol === "perdido" ? document.getElementById("dm-loss-reason").value : "",
-        notes: document.getElementById("dm-notes").value,
-      };
-      if (newCol === "matriculado") {
-        payload.sale_amount = document.getElementById("dm-sale").value;
-      }
-      document.getElementById("dossier-backdrop").classList.add("hidden");
-      await saveLeadUpdate(payload);
-    });
-
-    function renderKanban(filtered) {
-      kanbanEl.innerHTML = "";
-      COLUMNS.forEach((col) => {
-        const colLeads = filtered.filter((l) => (l.crm_column || "novo") === col.id);
-        const colSum = colLeads.reduce((acc, l) => acc + Number(l.sale_amount || 0), 0);
-
-        const colEl = document.createElement("section");
-        colEl.className = `w-[300px] sm:w-[315px] shrink-0 bg-slate-200/75 rounded-2xl p-3 border-t-4 ${col.border} flex flex-col kanban-col`;
-
-        colEl.innerHTML = `
-          <div class="flex items-center justify-between mb-3 px-1">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2.5 h-2.5 rounded-full ${col.dot} shrink-0"></span>
-              <h2 class="text-xs font-extrabold uppercase tracking-wide text-slate-800 truncate">${col.label}</h2>
+    function renderBars(entries, total, barColor) {
+      if (!entries.length) return `<p class="text-xs text-slate-400">Sem dados suficientes neste recorte.</p>`;
+      return entries.map(([label, count]) => {
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700 truncate">${escapeHtml(label)}</span>
+              <span class="font-bold text-slate-900">${count} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
             </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              ${colSum > 0 ? `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-1.5 py-0.5 rounded-md">${formatMoney(colSum)}</span>` : ""}
-              <span class="text-[11px] font-extrabold bg-white text-slate-700 px-2 py-0.5 rounded-full border border-slate-200">${colLeads.length}</span>
+            <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+              <div class="${barColor} h-2 rounded-full" style="width:${pct}%"></div>
             </div>
           </div>
-          <div class="space-y-2.5 flex-1" data-list="${col.id}"></div>
         `;
-
-        const listEl = colEl.querySelector(`[data-list="${col.id}"]`);
-
-        colEl.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          colEl.classList.add("kanban-drop-active");
-        });
-        colEl.addEventListener("dragleave", () => colEl.classList.remove("kanban-drop-active"));
-        colEl.addEventListener("drop", async (e) => {
-          e.preventDefault();
-          colEl.classList.remove("kanban-drop-active");
-          const phone = e.dataTransfer.getData("text/plain");
-          const lead = allLeads.find((x) => x.phone === phone);
-          if (!lead || (lead.crm_column || "novo") === col.id) return;
-
-          if (col.id === "matriculado" || col.id === "perdido") {
-            openDossier(lead, col.id);
-            return;
-          }
-          await saveLeadUpdate({ phone, crm_column: col.id });
-        });
-
-        colLeads.forEach((lead) => {
-          const cooling = isCooling(lead);
-          let leftBorder = "border-l-4 border-l-slate-200";
-          if (lead.awaiting_reply) leftBorder = "border-l-4 border-l-rose-500";
-          else if (cooling) leftBorder = "border-l-4 border-l-amber-500";
-          else if (col.id === "matriculado") leftBorder = "border-l-4 border-l-emerald-500";
-          else if (col.id === "agendado") leftBorder = "border-l-4 border-l-indigo-500";
-
-          const card = document.createElement("article");
-          card.className = `bg-white rounded-xl p-3 shadow-xs border border-slate-200 ${leftBorder} hover:shadow-md transition cursor-pointer`;
-          card.draggable = true;
-
-          card.addEventListener("dragstart", (e) => {
-            e.dataTransfer.setData("text/plain", lead.phone);
-            card.classList.add("card-dragging");
-          });
-          card.addEventListener("dragend", () => card.classList.remove("card-dragging"));
-          card.addEventListener("click", (e) => {
-            if (e.target.closest("a")) return;
-            openDossier(lead);
-          });
-
-          const age = formatAge(lead.last_message_at || lead.last_interaction_at || lead.updated_at);
-          const nextDateStr = lead.next_action_date
-            ? new Date(lead.next_action_date).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
-            : "";
-
-          card.innerHTML = `
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(lead.name || lead.phone)}</div>
-                <div class="text-[11px] text-slate-500 font-medium">${escapeHtml(lead.phone)}${age ? " • " + age : ""}</div>
-              </div>
-              ${sourceBadge(lead.source)}
-            </div>
-
-            <div class="flex flex-wrap gap-1 mt-2">
-              ${lead.awaiting_reply ? `<span class="text-[10px] font-extrabold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-md">Aguardando resposta</span>` : ""}
-              ${!lead.awaiting_reply && cooling ? `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">Esfriando</span>` : ""}
-              ${lead.modalidade ? `<span class="text-[10px] font-semibold bg-sky-50 text-sky-700 px-2 py-0.5 rounded-md">${escapeHtml(lead.modalidade)}${lead.turno ? " • " + escapeHtml(lead.turno) : ""}</span>` : ""}
-              ${lead.owner ? `<span class="text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-md">👤 ${escapeHtml(lead.owner)}</span>` : ""}
-              ${lead.sale_amount > 0 ? `<span class="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md">${formatMoney(lead.sale_amount)}</span>` : ""}
-            </div>
-
-            ${nextDateStr || lead.next_action_text ? `
-              <div class="text-[11px] text-indigo-800 bg-indigo-50 rounded-lg px-2 py-1 mt-2 truncate">
-                📅 ${escapeHtml(nextDateStr)} ${escapeHtml(lead.next_action_text || "")}
-              </div>
-            ` : (lead.loss_reason ? `
-              <div class="text-[11px] text-rose-800 bg-rose-50 rounded-lg px-2 py-1 mt-2 truncate">
-                ✕ Motivo: ${escapeHtml(lead.loss_reason)}
-              </div>
-            ` : (lead.last_message_text ? `
-              <p class="text-[11px] text-slate-600 bg-slate-50 rounded-lg px-2 py-1.5 mt-2 truncate">"${escapeHtml(lead.last_message_text)}"</p>
-            ` : ""))}
-
-            <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-100">
-              <a href="https://wa.me/${lead.phone}" target="_blank" rel="noopener"
-                class="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-lg">
-                WhatsApp
-              </a>
-              <span class="text-[11px] font-bold text-sky-700">Dossiê &rarr;</span>
-            </div>
-          `;
-          listEl.appendChild(card);
-        });
-
-        kanbanEl.appendChild(colEl);
-      });
+      }).join("");
     }
 
-    function renderLista(filtered) {
+    function renderRadar(leads) {
+      const awaiting = leads
+        .filter((l) => l.awaiting_reply && Number(l.tintim_status_id || 0) !== 168819)
+        .sort((a, b) => leadTimeMs(a) - leadTimeMs(b));
+
+      const stuck = leads
+        .filter((l) => isPriceStuck(l))
+        .sort((a, b) => leadTimeMs(b) - leadTimeMs(a));
+
+      const slaVals = leads.map((l) => l.first_response_seconds).filter((v) => typeof v === "number" && v >= 0);
+      const avgSla = slaVals.length ? Math.round(slaVals.reduce((a, b) => a + b, 0) / slaVals.length) : null;
+
+      const agendados = leads.filter((l) => Number(l.tintim_status_id || 0) === 169211 || l.crm_column === "agendado").length;
+      const matriculados = leads.filter((l) => Number(l.tintim_status_id || 0) === 168819 || l.crm_column === "matriculado").length;
+      const googleCount = leads.filter((l) => String(l.source || "").toLowerCase().includes("google")).length;
+
+      document.getElementById("kpi-awaiting").textContent = awaiting.length;
+      document.getElementById("kpi-awaiting").className = `text-2xl font-black mt-1 ${awaiting.length > 0 ? "text-rose-600" : "text-emerald-600"}`;
+
+      const slaEl = document.getElementById("kpi-sla");
+      slaEl.textContent = formatSla(avgSla);
+      if (avgSla !== null) {
+        const mins = avgSla / 60;
+        slaEl.className = `text-2xl font-black mt-1 ${mins <= 15 ? "text-emerald-600" : (mins <= 60 ? "text-amber-600" : "text-rose-600")}`;
+        document.getElementById("kpi-sla-sub").textContent = `Média em ${slaVals.length} atendimentos`;
+      } else {
+        slaEl.className = "text-2xl font-black text-slate-900 mt-1";
+        document.getElementById("kpi-sla-sub").textContent = "Clique em Atualizar Tintim";
+      }
+
+      document.getElementById("kpi-price-stuck").textContent = stuck.length;
+      document.getElementById("kpi-total").textContent = leads.length;
+      document.getElementById("kpi-total-sub").textContent = `${googleCount} de Google Ads`;
+      document.getElementById("kpi-funnel").textContent = `${agendados} / ${matriculados}`;
+
+      document.getElementById("badge-awaiting").textContent = awaiting.length;
+      document.getElementById("badge-stuck").textContent = stuck.length;
+
+      const listAwaitingEl = document.getElementById("list-awaiting");
+      listAwaitingEl.innerHTML = awaiting.length
+        ? awaiting.map((l) => {
+            const age = formatAge(l.last_message_at || l.last_interaction_at || l.first_interaction_at);
+            return `
+              <div class="border border-rose-200 bg-rose-50/30 rounded-xl p-3 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-extrabold text-slate-900">${escapeHtml(l.name || l.phone)}</span>
+                    ${sourceBadge(l.source)}
+                    <span class="text-[10px] font-extrabold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-md">⏱ Esperando há ${age}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(l.phone)} ${l.modalidade ? "• " + escapeHtml(l.modalidade) : ""} ${l.turno ? "(" + escapeHtml(l.turno) + ")" : ""}</div>
+                  ${l.last_message_text ? `<p class="text-xs text-slate-700 mt-1.5 bg-white border border-rose-100 rounded-lg px-2.5 py-1.5">"${escapeHtml(l.last_message_text)}"</p>` : ""}
+                </div>
+                <a href="https://wa.me/${l.phone}" target="_blank" rel="noopener"
+                  class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
+                  WhatsApp
+                </a>
+              </div>
+            `;
+          }).join("")
+        : `<p class="text-xs text-emerald-700 font-semibold p-3">Nenhum lead esperando resposta neste recorte!</p>`;
+
+      const listStuckEl = document.getElementById("list-stuck");
+      listStuckEl.innerHTML = stuck.length
+        ? stuck.map((l) => {
+            const age = formatAge(l.price_sent_at || l.last_message_at || l.last_interaction_at);
+            return `
+              <div class="border border-amber-200 bg-amber-50/30 rounded-xl p-3 flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-sm font-extrabold text-slate-900">${escapeHtml(l.name || l.phone)}</span>
+                    ${sourceBadge(l.source)}
+                    <span class="text-[10px] font-extrabold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-md">${l.price_sent ? "💸 Recebeu preço" : "Parado"} há ${age}</span>
+                  </div>
+                  <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(l.phone)} ${l.modalidade ? "• " + escapeHtml(l.modalidade) : ""} ${l.turno ? "(" + escapeHtml(l.turno) + ")" : ""}</div>
+                  ${l.last_message_text ? `<p class="text-xs text-slate-700 mt-1.5 bg-white border border-amber-100 rounded-lg px-2.5 py-1.5 line-clamp-2">"${escapeHtml(l.last_message_text)}"</p>` : ""}
+                </div>
+                <a href="https://wa.me/${l.phone}" target="_blank" rel="noopener"
+                  class="shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
+                  WhatsApp
+                </a>
+              </div>
+            `;
+          }).join("")
+        : `<p class="text-xs text-slate-500 p-3">Nenhum lead travado pós-preço no recorte atual.</p>`;
+
+      // Demanda Modalidade & Turno
+      const modMap = {};
+      const turnoMap = {};
+      leads.forEach((l) => {
+        if (l.modalidade) modMap[l.modalidade] = (modMap[l.modalidade] || 0) + 1;
+        if (l.turno) turnoMap[l.turno] = (turnoMap[l.turno] || 0) + 1;
+      });
+      const modEntries = Object.entries(modMap).sort((a, b) => b[1] - a[1]);
+      const turnoEntries = Object.entries(turnoMap).sort((a, b) => b[1] - a[1]);
+      const modTotal = modEntries.reduce((s, x) => s + x[1], 0);
+      const turnoTotal = turnoEntries.reduce((s, x) => s + x[1], 0);
+
+      document.getElementById("chart-demand").innerHTML = `
+        <div class="space-y-2.5">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Modalidade</div>
+          ${renderBars(modEntries, modTotal, "bg-sky-600")}
+        </div>
+        <div class="space-y-2.5">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Turno Preferido</div>
+          ${renderBars(turnoEntries, turnoTotal, "bg-indigo-600")}
+        </div>
+      `;
+
+      // Origens & Etapas Tintim
+      const srcMap = {};
+      const stageMap = {};
+      leads.forEach((l) => {
+        const s = l.source || "Não rastreada";
+        srcMap[s] = (srcMap[s] || 0) + 1;
+        const st = l.tintim_status_name || "Fez Contato";
+        stageMap[st] = (stageMap[st] || 0) + 1;
+      });
+      const srcEntries = Object.entries(srcMap).sort((a, b) => b[1] - a[1]);
+      const stageEntries = Object.entries(stageMap).sort((a, b) => b[1] - a[1]);
+
+      document.getElementById("chart-sources").innerHTML = `
+        <div class="space-y-2.5">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Origens</div>
+          ${renderBars(srcEntries, leads.length, "bg-blue-600")}
+        </div>
+        <div class="space-y-2.5">
+          <div class="text-[11px] font-bold uppercase text-slate-400">Etapas no Tintim</div>
+          ${renderBars(stageEntries, leads.length, "bg-emerald-600")}
+        </div>
+      `;
+    }
+
+    function renderLista(leads) {
+      const q = searchInput.value.trim().toLowerCase();
+      const sf = listStatusFilter.value;
+
+      const filtered = leads.filter((l) => {
+        if (q && !(String(l.name || "").toLowerCase().includes(q) || String(l.phone || "").includes(q))) return false;
+        if (sf === "awaiting" && !l.awaiting_reply) return false;
+        if (sf === "price" && !isPriceStuck(l)) return false;
+        if (sf === "agendado" && Number(l.tintim_status_id || 0) !== 169211) return false;
+        if (sf === "matriculado" && Number(l.tintim_status_id || 0) !== 168819) return false;
+        return true;
+      });
+
       const rows = filtered.map((l) => {
-        const colObj = COLUMNS.find((c) => c.id === (l.crm_column || "novo")) || COLUMNS[0];
-        const age = formatAge(l.last_message_at || l.last_interaction_at || l.updated_at);
+        const age = formatAge(l.last_message_at || l.last_interaction_at);
+        const sla = formatSla(l.first_response_seconds);
+        let statusTag = `<span class="text-[10px] font-semibold text-slate-500">Respondido (${age})</span>`;
+        if (l.awaiting_reply) statusTag = `<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">Aguardando (${age})</span>`;
+        else if (isPriceStuck(l)) statusTag = `<span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Travou preço (${age})</span>`;
+
         return `
           <tr class="border-b border-slate-100 hover:bg-slate-50 text-xs">
             <td class="px-4 py-3 font-bold text-slate-900">${escapeHtml(l.name || l.phone)}<div class="text-[11px] font-normal text-slate-500">${escapeHtml(l.phone)}</div></td>
             <td class="px-3 py-3">${sourceBadge(l.source)}</td>
-            <td class="px-3 py-3 font-semibold text-slate-700">${colObj.label}</td>
-            <td class="px-3 py-3 text-slate-600">${escapeHtml(l.owner || "—")}</td>
+            <td class="px-3 py-3 font-semibold text-slate-700">${escapeHtml(l.tintim_status_name || "Fez Contato")}</td>
             <td class="px-3 py-3 text-slate-600">${escapeHtml(l.modalidade || "—")} ${l.turno ? "• " + escapeHtml(l.turno) : ""}</td>
-            <td class="px-3 py-3">${l.awaiting_reply ? `<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-2 py-0.5 rounded-full">Aguardando</span>` : `<span class="text-slate-500">${age || "—"}</span>`}</td>
-            <td class="px-4 py-3 text-right space-x-2">
-              <a href="https://wa.me/${l.phone}" target="_blank" rel="noopener" class="text-emerald-700 font-bold hover:underline">WhatsApp</a>
-              <button type="button" data-open="${l.phone}" class="text-sky-700 font-bold hover:underline cursor-pointer">Abrir</button>
+            <td class="px-3 py-3 font-semibold text-slate-700">${sla}</td>
+            <td class="px-3 py-3">${statusTag}</td>
+            <td class="px-3 py-3 text-slate-500 max-w-xs truncate">${escapeHtml(l.last_message_text || "—")}</td>
+            <td class="px-4 py-3 text-right">
+              <a href="https://wa.me/${l.phone}" target="_blank" rel="noopener" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-2.5 py-1 rounded-lg text-[11px]">WhatsApp</a>
             </td>
           </tr>
         `;
       }).join("");
 
-      listaEl.innerHTML = `
+      document.getElementById("table-wrap").innerHTML = `
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500">
               <th class="px-4 py-3">Lead</th>
               <th class="px-3 py-3">Origem</th>
-              <th class="px-3 py-3">Etapa</th>
-              <th class="px-3 py-3">Responsável</th>
+              <th class="px-3 py-3">Etapa Tintim</th>
               <th class="px-3 py-3">Interesse</th>
-              <th class="px-3 py-3">Status</th>
-              <th class="px-4 py-3 text-right">Ações</th>
+              <th class="px-3 py-3">SLA 1ª Resp.</th>
+              <th class="px-3 py-3">Situação</th>
+              <th class="px-3 py-3">Última mensagem</th>
+              <th class="px-4 py-3 text-right">Ação</th>
             </tr>
           </thead>
-          <tbody>${rows || `<tr><td colspan="7" class="p-6 text-center text-xs text-slate-400">Nenhum lead encontrado.</td></tr>`}</tbody>
+          <tbody>${rows || `<tr><td colspan="8" class="p-6 text-center text-xs text-slate-400">Nenhum lead encontrado neste recorte.</td></tr>`}</tbody>
         </table>
       `;
-      listaEl.querySelectorAll("[data-open]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const lead = allLeads.find((x) => x.phone === btn.getAttribute("data-open"));
-          if (lead) openDossier(lead);
-        });
-      });
-    }
-
-    function renderAgenda(filtered) {
-      const scheduled = filtered
-        .filter((l) => l.next_action_date)
-        .sort((a, b) => String(a.next_action_date).localeCompare(String(b.next_action_date)));
-
-      const lost = filtered.filter((l) => (l.crm_column || "") === "perdido");
-      const reasonCounts = {};
-      lost.forEach((l) => {
-        const r = l.loss_reason || "Não informado";
-        reasonCounts[r] = (reasonCounts[r] || 0) + 1;
-      });
-
-      const agendaHtml = scheduled.length
-        ? scheduled.map((l) => {
-            const dt = new Date(l.next_action_date);
-            const past = dt.getTime() < Date.now();
-            return `
-              <div class="flex items-center justify-between gap-3 p-3 rounded-xl border ${past ? "border-rose-200 bg-rose-50/50" : "border-slate-200 bg-white"}">
-                <div>
-                  <div class="text-xs font-extrabold text-slate-900">${escapeHtml(l.name || l.phone)} ${l.owner ? `• <span class="text-sky-700">${escapeHtml(l.owner)}</span>` : ""}</div>
-                  <div class="text-[11px] text-slate-600 mt-0.5">📅 ${dt.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })} — ${escapeHtml(l.next_action_text || "Retorno agendado")}</div>
-                </div>
-                <button type="button" data-open="${l.phone}" class="text-xs font-bold text-sky-700 hover:underline cursor-pointer">Abrir</button>
-              </div>
-            `;
-          }).join("")
-        : `<p class="text-xs text-slate-400">Nenhuma próxima ação agendada. Clique em qualquer card para definir data e horário de retorno.</p>`;
-
-      const lossHtml = Object.keys(reasonCounts).length
-        ? Object.entries(reasonCounts).sort((a, b) => b[1] - a[1]).map(([r, c]) => `
-            <div class="flex items-center justify-between py-2 border-b border-slate-100 text-xs">
-              <span class="font-semibold text-slate-700">${escapeHtml(r)}</span>
-              <span class="font-extrabold bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full">${c}</span>
-            </div>
-          `).join("")
-        : `<p class="text-xs text-slate-400">Nenhum lead marcado como perdido ainda.</p>`;
-
-      agendaEl.innerHTML = `
-        <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5">
-          <h2 class="text-sm font-extrabold text-slate-900 mb-2">Agenda de Experimentais e Retornos (${scheduled.length})</h2>
-          ${agendaHtml}
-        </div>
-        <div class="bg-white rounded-2xl border border-slate-200 p-4">
-          <h2 class="text-sm font-extrabold text-slate-900 mb-2">Motivos de Perda (${lost.length})</h2>
-          ${lossHtml}
-        </div>
-      `;
-      agendaEl.querySelectorAll("[data-open]").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const lead = allLeads.find((x) => x.phone === btn.getAttribute("data-open"));
-          if (lead) openDossier(lead);
-        });
-      });
     }
 
     function renderAll() {
-      const filtered = getFilteredLeads();
-      const matLeads = allLeads.filter((l) => l.crm_column === "matriculado");
-      const rev = matLeads.reduce((acc, l) => acc + Number(l.sale_amount || 0), 0);
-
-      document.getElementById("kpi-total").textContent = allLeads.length;
-      document.getElementById("kpi-awaiting").textContent = allLeads.filter((l) => l.awaiting_reply).length;
-      document.getElementById("kpi-cooling").textContent = allLeads.filter((l) => isCooling(l)).length;
-      document.getElementById("kpi-agendado").textContent = allLeads.filter((l) => l.crm_column === "agendado").length;
-      document.getElementById("kpi-matriculado").textContent = matLeads.length;
-      document.getElementById("kpi-revenue").textContent = formatMoney(rev);
-
-      kanbanEl.classList.toggle("hidden", activeView !== "kanban");
-      listaEl.classList.toggle("hidden", activeView !== "lista");
-      agendaEl.classList.toggle("hidden", activeView !== "agenda");
-
-      if (activeView === "kanban") renderKanban(filtered);
-      else if (activeView === "lista") renderLista(filtered);
-      else renderAgenda(filtered);
+      const scoped = getScopedLeads();
+      document.getElementById("view-radar").classList.toggle("hidden", activeView !== "radar");
+      document.getElementById("view-lista").classList.toggle("hidden", activeView !== "lista");
+      if (activeView === "radar") renderRadar(scoped);
+      else renderLista(scoped);
     }
 
     document.querySelectorAll(".view-tab").forEach((btn) => {
@@ -700,36 +525,72 @@
       });
     });
 
+    document.getElementById("copy-alert-btn").addEventListener("click", async () => {
+      const scoped = getScopedLeads();
+      const awaiting = scoped.filter((l) => l.awaiting_reply && Number(l.tintim_status_id || 0) !== 168819);
+      const stuck = scoped.filter((l) => isPriceStuck(l)).slice(0, 6);
+
+      const lines = ["*Resumo Rápido — Radar Água Viva*"];
+      if (awaiting.length) {
+        lines.push("", `🚨 *Esperando resposta agora (${awaiting.length}):*`);
+        awaiting.slice(0, 8).forEach((l) => {
+          lines.push(`• ${l.name || l.phone} (${l.phone}) — há ${formatAge(l.last_message_at || l.last_interaction_at)}`);
+        });
+      } else {
+        lines.push("", "✅ Nenhum lead esperando resposta neste momento.");
+      }
+
+      if (stuck.length) {
+        lines.push("", `💸 *Travaram pós-preço para puxar experimental gratuita:*`);
+        stuck.forEach((l) => {
+          lines.push(`• ${l.name || l.phone} (${l.phone})${l.modalidade ? " — " + l.modalidade : ""}`);
+        });
+      }
+
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        showToast("Resumo de cobrança copiado para a área de transferência!");
+      } catch (_) {
+        prompt("Copie o texto abaixo:", lines.join("\n"));
+      }
+    });
+
+    document.getElementById("sync-btn").addEventListener("click", async () => {
+      if (!currentUser) return;
+      const btn = document.getElementById("sync-btn");
+      btn.disabled = true;
+      btn.textContent = "Atualizando...";
+      try {
+        const token = await currentUser.getIdToken();
+        const res = await fetch("./api/sync-initial.php", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+          body: "{}"
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.message || data.error || `HTTP ${res.status}`);
+        showToast(`${data.synced} leads sincronizados (${data.enriched || 0} analisados)!`);
+      } catch (err) {
+        showToast(`Erro: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ Atualizar Tintim";
+      }
+    });
+
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       loginError.classList.add("hidden");
-      const email = document.getElementById("login-email").value.trim();
-      const pass = document.getElementById("login-pass").value;
       try {
-        await signInWithEmailAndPassword(auth, email, pass);
-      } catch (err) {
+        await signInWithEmailAndPassword(auth, document.getElementById("login-email").value.trim(), document.getElementById("login-pass").value);
+      } catch (_) {
         loginError.textContent = "E-mail ou senha inválidos.";
         loginError.classList.remove("hidden");
       }
     });
 
     document.getElementById("logout-btn").addEventListener("click", () => signOut(auth));
-    document.getElementById("sync-btn").addEventListener("click", async () => {
-      const btn = document.getElementById("sync-btn");
-      btn.disabled = true;
-      btn.textContent = "Importando...";
-      try {
-        const res = await callApi("sync-initial.php");
-        showToast(`${res.synced} leads importados do Tintim!`);
-      } catch (err) {
-        showToast(`Erro na importação: ${err.message}`, true);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = "↻ Importar 30";
-      }
-    });
-
-    [searchInput, filterSource, filterOwner, filterAlert].forEach((el) => {
+    [globalSource, globalPeriod, searchInput, listStatusFilter].forEach((el) => {
       el.addEventListener("input", renderAll);
       el.addEventListener("change", renderAll);
     });
@@ -742,7 +603,7 @@
         appView.classList.remove("hidden");
         unsubscribe = onSnapshot(collection(db, "leads"), (snap) => {
           allLeads = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          allLeads.sort((a, b) => String(b.last_interaction_at || b.updated_at || "").localeCompare(String(a.last_interaction_at || a.updated_at || "")));
+          allLeads.sort((a, b) => leadTimeMs(b) - leadTimeMs(a));
           renderAll();
         }, (err) => {
           showToast(`Erro ao ler Firestore: ${err.message}`, true);

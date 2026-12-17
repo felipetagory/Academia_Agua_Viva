@@ -46,6 +46,10 @@ try {
             $crmCol = 'novo';
         }
 
+        $firstAt = isset($payload['first_interaction_at']) ? $payload['first_interaction_at'] : (isset($existing['first_interaction_at']) ? $existing['first_interaction_at'] : null);
+        $respAt = isset($payload['first_response_at']) ? $payload['first_response_at'] : (isset($existing['first_response_at']) ? $existing['first_response_at'] : null);
+        $respSec = calc_response_seconds($firstAt, $respAt);
+
         $firstRespStatus = isset($payload['first_response_status']) ? (string)$payload['first_response_status'] : '';
         $fields = [
             'phone' => $phone,
@@ -54,15 +58,18 @@ try {
             'tintim_status_id' => $statusId,
             'tintim_status_name' => $statusName,
             'first_response_status' => $firstRespStatus,
-            'first_interaction_at' => isset($payload['first_interaction_at']) ? $payload['first_interaction_at'] : (isset($existing['first_interaction_at']) ? $existing['first_interaction_at'] : null),
+            'first_interaction_at' => $firstAt,
             'last_interaction_at' => isset($payload['last_interaction_at']) ? $payload['last_interaction_at'] : (isset($existing['last_interaction_at']) ? $existing['last_interaction_at'] : null),
-            'first_response_at' => isset($payload['first_response_at']) ? $payload['first_response_at'] : (isset($existing['first_response_at']) ? $existing['first_response_at'] : null),
+            'first_response_at' => $respAt,
             'sale_amount' => isset($payload['sale_amount']) ? (float)$payload['sale_amount'] : (isset($existing['sale_amount']) ? $existing['sale_amount'] : 0.0),
             'utm_campaign' => isset($payload['utm_campaign']) ? (string)$payload['utm_campaign'] : (isset($existing['utm_campaign']) ? $existing['utm_campaign'] : ''),
             'utm_term' => isset($payload['utm_term']) ? (string)$payload['utm_term'] : (isset($existing['utm_term']) ? $existing['utm_term'] : ''),
             'crm_column' => $crmCol,
             'updated_at' => date('c'),
         ];
+        if ($respSec !== null) {
+            $fields['first_response_seconds'] = $respSec;
+        }
         if (!$existing) {
             $fields['awaiting_reply'] = ($firstRespStatus === 'awaiting');
         }
@@ -96,6 +103,7 @@ try {
             $msgPreview = function_exists('mb_substr') ? mb_substr($msgText, 0, 280, 'UTF-8') : substr($msgText, 0, 280);
         }
 
+        $nowIso = date('c');
         $fields = [
             'phone' => $phone,
             'name' => !empty($leadObj['name']) ? (string)$leadObj['name'] : (isset($existing['name']) ? $existing['name'] : $phone),
@@ -105,10 +113,10 @@ try {
             'last_message_text' => $msgPreview,
             'last_message_from_me' => $fromMe,
             'last_message_id' => $msgId,
-            'last_message_at' => date('c'),
+            'last_message_at' => $nowIso,
             'awaiting_reply' => ($fromMe === false),
             'crm_column' => $crmCol,
-            'updated_at' => date('c'),
+            'updated_at' => $nowIso,
         ];
 
         if ($fromMe === false && $msgText !== '') {
@@ -116,6 +124,21 @@ try {
             if (!empty($parsed['modalidade'])) $fields['modalidade'] = $parsed['modalidade'];
             if (!empty($parsed['turno'])) $fields['turno'] = $parsed['turno'];
             if (!empty($parsed['idade'])) $fields['idade'] = $parsed['idade'];
+        }
+
+        if ($fromMe === true) {
+            if (detect_price_message($msgText)) {
+                $fields['price_sent'] = true;
+                $fields['price_sent_at'] = $nowIso;
+            }
+            if (!$existing || empty($existing['first_response_at'])) {
+                $fields['first_response_at'] = $nowIso;
+                $firstAt = ($existing && !empty($existing['first_interaction_at'])) ? $existing['first_interaction_at'] : (isset($leadObj['first_interaction_at']) ? $leadObj['first_interaction_at'] : null);
+                $respSec = calc_response_seconds($firstAt, $nowIso);
+                if ($respSec !== null) {
+                    $fields['first_response_seconds'] = $respSec;
+                }
+            }
         }
 
         fs_upsert_lead($projectId, $fsToken, $phone, $fields);
