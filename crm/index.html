@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM Comercial — Academia Água Viva</title>
+  <meta name="robots" content="noindex, nofollow">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: #f1f5f9; }
+    .kanban-col { min-height: 62vh; }
+    .kanban-drop-active { background: #e0f2fe !important; outline: 2px dashed #0284c7; }
+    .card-dragging { opacity: 0.45; transform: scale(0.98); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+  </style>
+</head>
+<body class="text-slate-900 min-h-screen">
+
+  <!-- TELA DE LOGIN -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-7">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <span class="inline-block text-xs font-extrabold uppercase tracking-wider text-sky-600 bg-sky-50 px-2.5 py-1 rounded-full">Piloto CRM</span>
+          <h1 class="text-xl font-extrabold text-slate-900 mt-2">Academia Água Viva</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Acesso restrito à gestão e equipe comercial</p>
+        </div>
+        <div class="w-11 h-11 rounded-xl bg-sky-600 text-white flex items-center justify-center font-black text-lg">AV</div>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">E-mail</label>
+          <input id="login-email" type="email" required placeholder="seu@email.com"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Senha</label>
+          <input id="login-pass" type="password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-sky-500">
+        </div>
+        <div id="login-error" class="hidden text-xs font-semibold text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2"></div>
+        <button id="login-btn" type="submit"
+          class="w-full bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 rounded-xl text-sm transition cursor-pointer">
+          Entrar no CRM
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PAINEL KANBAN -->
+  <div id="app-view" class="hidden min-h-screen flex flex-col">
+    <!-- TOP BAR -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-9 h-9 rounded-xl bg-sky-600 text-white flex items-center justify-center font-black text-sm">AV</div>
+          <div>
+            <h1 class="text-base font-extrabold text-slate-900 leading-tight">CRM Comercial — Água Viva</h1>
+            <p class="text-[11px] text-slate-500">Sincronizado em tempo real (Firebase + Tintim)</p>
+          </div>
+        </div>
+
+        <!-- KPIs -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="bg-slate-100 text-slate-700 px-2.5 py-1 rounded-lg font-bold">Total: <span id="kpi-total">0</span></span>
+          <span class="bg-red-50 text-red-700 border border-red-200 px-2.5 py-1 rounded-lg font-bold">Aguardando: <span id="kpi-awaiting">0</span></span>
+          <span class="bg-sky-50 text-sky-700 border border-sky-200 px-2.5 py-1 rounded-lg font-bold">Agendados: <span id="kpi-agendado">0</span></span>
+          <span class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-lg font-bold">Matriculados: <span id="kpi-matriculado">0</span></span>
+        </div>
+
+        <!-- AÇÕES -->
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="search-input" type="search" placeholder="Buscar nome ou telefone..."
+            class="px-3 py-1.5 text-xs rounded-lg border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500 w-48">
+          <select id="filter-select" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white font-semibold">
+            <option value="all">Todas as origens</option>
+            <option value="google">Somente Google Ads</option>
+            <option value="awaiting">Somente Aguardando Resposta</option>
+          </select>
+          <button id="sync-btn" type="button"
+            class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+            ↻ Importar 30 do Tintim
+          </button>
+          <button id="logout-btn" type="button"
+            class="text-xs font-bold text-slate-600 hover:text-red-600 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer">
+            Sair
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- TOAST -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg"></div>
+
+    <!-- BOARD -->
+    <main class="flex-1 max-w-[1600px] w-full mx-auto p-4 overflow-x-auto">
+      <div id="kanban-board" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-5 gap-4 min-w-[300px]"></div>
+    </main>
+  </div>
+
+  <!-- MODAL DETALHES / NOTAS / MATRÍCULA -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-5">
+      <div class="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <h2 id="dm-name" class="text-base font-extrabold text-slate-900">Lead</h2>
+          <p id="dm-phone" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="dm-close" type="button" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold cursor-pointer">&times;</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Coluna atual</label>
+          <select id="dm-col" class="w-full px-3 py-2 rounded-xl border border-slate-300 font-semibold"></select>
+        </div>
+        <div id="dm-sale-wrap" class="hidden">
+          <label class="block font-bold text-slate-700 mb-1">Valor da matrícula/mensalidade (R$)</label>
+          <input id="dm-sale" type="number" step="0.01" min="0" value="190.00"
+            class="w-full px-3 py-2 rounded-xl border border-slate-300">
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Observações comerciais</label>
+          <textarea id="dm-notes" rows="3" placeholder="Ex.: Quer experimental quinta às 19h15; achou matrícula cara..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300 resize-none"></textarea>
+        </div>
+      </div>
+
+      <div class="mt-4 flex items-center justify-end gap-2">
+        <button id="dm-cancel" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
+        <button id="dm-save" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-sky-600 hover:bg-sky-700 text-white cursor-pointer">Salvar e sincronizar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getFirestore, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAyB2anGLsohfYCWrO7dG59qfajeLxno08",
+      authDomain: "crm-agua-viva.firebaseapp.com",
+      projectId: "crm-agua-viva",
+      storageBucket: "crm-agua-viva.firebasestorage.app",
+      messagingSenderId: "33932964624",
+      appId: "1:33932964624:web:2dad471e5ab1d53fa16b95",
+      measurementId: "G-BHXE78W3KH"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const COLUMNS = [
+      { id: "novo", label: "Novo Lead", color: "border-slate-300", dot: "bg-slate-500" },
+      { id: "em_atendimento", label: "Em Atendimento", color: "border-sky-300", dot: "bg-sky-500" },
+      { id: "followup", label: "Follow-up / Preço", color: "border-amber-300", dot: "bg-amber-500" },
+      { id: "agendado", label: "Experimental Agendada", color: "border-indigo-300", dot: "bg-indigo-600" },
+      { id: "matriculado", label: "Matriculado", color: "border-emerald-300", dot: "bg-emerald-600" }
+    ];
+
+    let currentUser = null;
+    let allLeads = [];
+    let unsubscribe = null;
+    let activeLead = null;
+
+    const loginView = document.getElementById("login-view");
+    const appView = document.getElementById("app-view");
+    const loginForm = document.getElementById("login-form");
+    const loginError = document.getElementById("login-error");
+    const boardEl = document.getElementById("kanban-board");
+    const searchInput = document.getElementById("search-input");
+    const filterSelect = document.getElementById("filter-select");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg, isErr = false) {
+      toastEl.textContent = msg;
+      toastEl.className = `fixed bottom-5 right-5 z-50 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg ${isErr ? "bg-red-600" : "bg-slate-900"}`;
+      toastEl.classList.remove("hidden");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 3500);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function formatDateBr(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return "";
+      return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function buildFollowupUrl(lead) {
+      const firstName = (lead.name || "").trim().split(/\s+/)[0];
+      const greet = firstName && !/^\d+$/.test(firstName) ? `Oi, ${firstName}!` : "Oi!";
+      const mod = lead.modalidade ? ` sobre ${lead.modalidade}` : "";
+      const msg = `${greet} Tudo bem? Aqui é da Academia Água Viva 😊 Passando para saber se você gostaria de agendar sua aula experimental gratuita${mod} na nossa piscina aquecida e salinizada!`;
+      return `https://wa.me/${lead.phone}?text=${encodeURIComponent(msg)}`;
+    }
+
+    function sourceBadge(source) {
+      const s = (source || "").toLowerCase();
+      if (s.includes("google")) return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800">Google Ads</span>`;
+      if (s.includes("meta")) return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">Meta Ads</span>`;
+      if (s.includes("outras")) return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">Outras</span>`;
+      return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Não rastreada</span>`;
+    }
+
+    async function callApi(path, body = {}) {
+      if (!currentUser) throw new Error("Usuário não autenticado");
+      const token = await currentUser.getIdToken();
+      const res = await fetch(`./api/${path}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        throw new Error(data.message || data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    async function moveLead(phone, newCol, saleAmount = null, notes = undefined) {
+      try {
+        showToast("Salvando alteração...");
+        const payload = { phone, crm_column: newCol };
+        if (saleAmount !== null) payload.sale_amount = saleAmount;
+        if (notes !== undefined) payload.notes = notes;
+        const res = await callApi("move-stage.php", payload);
+        if (res.tintim_synced) {
+          showToast("Movido e sincronizado com o Tintim!");
+        } else if (res.tintim_error) {
+          showToast(`Salvo no CRM (aviso Tintim: ${res.tintim_error})`, true);
+        } else {
+          showToast("Card atualizado!");
+        }
+      } catch (err) {
+        showToast(`Erro ao salvar: ${err.message}`, true);
+      }
+    }
+
+    function openDetailModal(lead) {
+      activeLead = lead;
+      document.getElementById("dm-name").textContent = lead.name || lead.phone;
+      document.getElementById("dm-phone").textContent = `+${lead.phone} • ${lead.source || "Não rastreada"}`;
+      const sel = document.getElementById("dm-col");
+      sel.innerHTML = COLUMNS.map((c) => `<option value="${c.id}" ${lead.crm_column === c.id ? "selected" : ""}>${c.label}</option>`).join("");
+      document.getElementById("dm-notes").value = lead.notes || "";
+      document.getElementById("dm-sale").value = lead.sale_amount > 0 ? Number(lead.sale_amount).toFixed(2) : "190.00";
+      document.getElementById("dm-sale-wrap").classList.toggle("hidden", sel.value !== "matriculado");
+      document.getElementById("detail-modal").classList.remove("hidden");
+    }
+
+    document.getElementById("dm-col").addEventListener("change", (e) => {
+      document.getElementById("dm-sale-wrap").classList.toggle("hidden", e.target.value !== "matriculado");
+    });
+    document.getElementById("dm-close").addEventListener("click", () => document.getElementById("detail-modal").classList.add("hidden"));
+    document.getElementById("dm-cancel").addEventListener("click", () => document.getElementById("detail-modal").classList.add("hidden"));
+    document.getElementById("dm-save").addEventListener("click", async () => {
+      if (!activeLead) return;
+      const newCol = document.getElementById("dm-col").value;
+      const notes = document.getElementById("dm-notes").value;
+      const sale = newCol === "matriculado" ? document.getElementById("dm-sale").value : null;
+      document.getElementById("detail-modal").classList.add("hidden");
+      await moveLead(activeLead.phone, newCol, sale, notes);
+    });
+
+    function renderBoard() {
+      const q = searchInput.value.trim().toLowerCase();
+      const f = filterSelect.value;
+
+      const filtered = allLeads.filter((l) => {
+        if (q && !(String(l.name || "").toLowerCase().includes(q) || String(l.phone || "").includes(q))) return false;
+        if (f === "google" && !String(l.source || "").toLowerCase().includes("google")) return false;
+        if (f === "awaiting" && !l.awaiting_reply) return false;
+        return true;
+      });
+
+      document.getElementById("kpi-total").textContent = allLeads.length;
+      document.getElementById("kpi-awaiting").textContent = allLeads.filter((l) => l.awaiting_reply).length;
+      document.getElementById("kpi-agendado").textContent = allLeads.filter((l) => l.crm_column === "agendado").length;
+      document.getElementById("kpi-matriculado").textContent = allLeads.filter((l) => l.crm_column === "matriculado").length;
+
+      boardEl.innerHTML = "";
+
+      COLUMNS.forEach((col) => {
+        const colLeads = filtered.filter((l) => (l.crm_column || "novo") === col.id);
+        const colEl = document.createElement("section");
+        colEl.className = `bg-slate-200/70 rounded-2xl p-3 border-t-4 ${col.color} flex flex-col kanban-col`;
+        colEl.dataset.col = col.id;
+
+        colEl.innerHTML = `
+          <div class="flex items-center justify-between mb-3 px-1">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full ${col.dot}"></span>
+              <h2 class="text-xs font-extrabold uppercase tracking-wide text-slate-800">${col.label}</h2>
+            </div>
+            <span class="text-[11px] font-extrabold bg-white text-slate-700 px-2 py-0.5 rounded-full border border-slate-200">${colLeads.length}</span>
+          </div>
+          <div class="space-y-2.5 flex-1" data-list="${col.id}"></div>
+        `;
+
+        const listEl = colEl.querySelector(`[data-list="${col.id}"]`);
+
+        colEl.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          colEl.classList.add("kanban-drop-active");
+        });
+        colEl.addEventListener("dragleave", () => colEl.classList.remove("kanban-drop-active"));
+        colEl.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          colEl.classList.remove("kanban-drop-active");
+          const phone = e.dataTransfer.getData("text/plain");
+          const lead = allLeads.find((x) => x.phone === phone);
+          if (!lead || lead.crm_column === col.id) return;
+          let sale = null;
+          if (col.id === "matriculado") {
+            const val = prompt("Valor da venda (R$):", lead.sale_amount > 0 ? String(lead.sale_amount) : "190.00");
+            if (val === null) return;
+            sale = val;
+          }
+          await moveLead(phone, col.id, sale);
+        });
+
+        colLeads.forEach((lead) => {
+          const card = document.createElement("article");
+          card.className = "bg-white rounded-xl p-3 shadow-xs border border-slate-200 hover:border-sky-300 transition cursor-grab active:cursor-grabbing";
+          card.draggable = true;
+
+          card.addEventListener("dragstart", (e) => {
+            e.dataTransfer.setData("text/plain", lead.phone);
+            card.classList.add("card-dragging");
+          });
+          card.addEventListener("dragend", () => card.classList.remove("card-dragging"));
+
+          const modChip = lead.modalidade
+            ? `<span class="text-[10px] font-semibold bg-sky-50 text-sky-700 px-2 py-0.5 rounded-md">${escapeHtml(lead.modalidade)}${lead.turno ? " • " + escapeHtml(lead.turno) : ""}</span>`
+            : "";
+          const awaitChip = lead.awaiting_reply
+            ? `<span class="text-[10px] font-extrabold bg-red-100 text-red-700 px-2 py-0.5 rounded-md">Aguardando resposta</span>`
+            : "";
+
+          const when = formatDateBr(lead.last_message_at || lead.last_interaction_at || lead.updated_at);
+
+          card.innerHTML = `
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(lead.name || lead.phone)}</div>
+                <div class="text-[11px] text-slate-500 font-medium">${escapeHtml(lead.phone)} ${when ? "• " + when : ""}</div>
+              </div>
+              ${sourceBadge(lead.source)}
+            </div>
+            ${(modChip || awaitChip) ? `<div class="flex flex-wrap gap-1 mt-2">${awaitChip}${modChip}</div>` : ""}
+            ${lead.last_message_text ? `<p class="text-[11px] text-slate-600 bg-slate-50 border border-slate-100 rounded-lg p-2 mt-2 line-clamp-2">"${escapeHtml(lead.last_message_text)}"</p>` : ""}
+            ${lead.notes ? `<p class="text-[11px] text-amber-800 bg-amber-50 rounded-lg px-2 py-1 mt-1.5">📝 ${escapeHtml(lead.notes)}</p>` : ""}
+            <div class="flex items-center justify-between gap-1.5 mt-2.5 pt-2 border-t border-slate-100">
+              <a href="${buildFollowupUrl(lead)}" target="_blank" rel="noopener"
+                class="text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 rounded-lg">
+                WhatsApp
+              </a>
+              <div class="flex items-center gap-1">
+                <select class="quick-move text-[11px] border border-slate-200 rounded-lg px-1.5 py-1 bg-slate-50 font-semibold" title="Mover coluna">
+                  ${COLUMNS.map((c) => `<option value="${c.id}" ${c.id === (lead.crm_column || "novo") ? "selected" : ""}>${c.label}</option>`).join("")}
+                </select>
+                <button type="button" class="edit-btn text-[11px] font-bold text-slate-600 hover:text-sky-700 px-2 py-1 rounded-lg border border-slate-200 cursor-pointer">
+                  Notas
+                </button>
+              </div>
+            </div>
+          `;
+
+          card.querySelector(".edit-btn").addEventListener("click", () => openDetailModal(lead));
+          card.querySelector(".quick-move").addEventListener("change", async (e) => {
+            const targetCol = e.target.value;
+            let sale = null;
+            if (targetCol === "matriculado") {
+              const val = prompt("Valor da venda (R$):", lead.sale_amount > 0 ? String(lead.sale_amount) : "190.00");
+              if (val === null) {
+                e.target.value = lead.crm_column || "novo";
+                return;
+              }
+              sale = val;
+            }
+            await moveLead(lead.phone, targetCol, sale);
+          });
+
+          listEl.appendChild(card);
+        });
+
+        boardEl.appendChild(colEl);
+      });
+    }
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      loginError.classList.add("hidden");
+      const email = document.getElementById("login-email").value.trim();
+      const pass = document.getElementById("login-pass").value;
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+      } catch (err) {
+        loginError.textContent = "E-mail ou senha inválidos (ou método E-mail/Senha não ativado no Firebase).";
+        loginError.classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", () => signOut(auth));
+    document.getElementById("sync-btn").addEventListener("click", async () => {
+      const btn = document.getElementById("sync-btn");
+      btn.disabled = true;
+      btn.textContent = "Importando...";
+      try {
+        const res = await callApi("sync-initial.php");
+        showToast(`${res.synced} leads importados do Tintim!`);
+      } catch (err) {
+        showToast(`Erro na importação: ${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "↻ Importar 30 do Tintim";
+      }
+    });
+
+    searchInput.addEventListener("input", renderBoard);
+    filterSelect.addEventListener("change", renderBoard);
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+      if (user) {
+        loginView.classList.add("hidden");
+        appView.classList.remove("hidden");
+        unsubscribe = onSnapshot(collection(db, "leads"), (snap) => {
+          allLeads = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          allLeads.sort((a, b) => String(b.last_interaction_at || b.updated_at || "").localeCompare(String(a.last_interaction_at || a.updated_at || "")));
+          renderBoard();
+        }, (err) => {
+          showToast(`Erro ao ler Firestore: ${err.message}`, true);
+        });
+      } else {
+        appView.classList.add("hidden");
+        loginView.classList.remove("hidden");
+      }
+    });
+  </script>
+</body>
+</html>

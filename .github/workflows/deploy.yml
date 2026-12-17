@@ -28,3 +28,6 @@ jobs:
             **/.git*/**
             **/.github/**
             **/*.zip
+            crm/api/config.php
+            crm/api/*.json
+            crm/api/*.log
