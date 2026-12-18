@@ -1,6 +1,3 @@
 *.zip
 .DS_Store
 Thumbs.db
-crm/api/config.php
-crm/api/*.json
-crm/api/*.log
